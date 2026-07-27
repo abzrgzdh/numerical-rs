@@ -44,6 +44,59 @@ cargo clippy --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS='-D warnings' cargo doc --no-deps
 ```
 
+## Version control and releases
+
+Use a short-lived branch for a focused change. Prefer names such as
+`feat/brent-root-solver`, `fix/bisection-overflow`, or `docs/contributing`.
+Keep `main` releasable: do not force-push it and do not mix unrelated work into
+one pull request.
+
+### Commits
+
+Write commit subjects in the imperative mood and make each commit a coherent,
+buildable change. This project uses Conventional Commit-style prefixes:
+
+- `feat:` for a user-visible capability;
+- `fix:` for a bug correction;
+- `docs:` for documentation-only work;
+- `test:` for tests-only work;
+- `refactor:` for behavior-preserving restructuring; and
+- `chore:` for tooling or repository maintenance.
+
+Add a commit body when the numerical rationale, API impact, or validation is
+not obvious from the subject. Do not use temporary "WIP" commits in a pull
+request's final history.
+
+### Merge and rebase policy
+
+Before opening or updating a pull request, rebase your own branch onto the
+latest `main` if doing so is safe. Do not rebase a branch that other people are
+actively using. If a rebased personal branch was already pushed, update it only
+with `git push --force-with-lease`; never use `--force` and never force-push
+`main`.
+
+Use squash merges for ordinary pull requests so `main` receives one clear,
+reviewed commit per focused change. Preserve individual commits only when each
+one is independently useful to future debugging or review.
+
+### Versions and tags
+
+`Cargo.toml` is the source of truth for the crate version. While the project is
+pre-1.0, use `0.x.y`: increment `y` for compatible fixes and increment `x` for
+new public API or breaking API changes. After the public API is intentionally
+stabilized, follow Semantic Versioning strictly: patch for fixes, minor for
+backwards-compatible features, and major for breaking changes.
+
+Create an annotated Git tag for every release after updating the crate version:
+
+```sh
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+The tag name must match the `Cargo.toml` version with a `v` prefix. Maintain a
+release note or changelog entry describing user-visible changes before tagging.
+
 ## AI-assisted contributions
 
 AI-assisted work is welcome, but the human contributor is responsible for
