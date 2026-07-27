@@ -97,6 +97,17 @@ git push origin v0.1.0
 The tag name must match the `Cargo.toml` version with a `v` prefix. Maintain a
 release note or changelog entry describing user-visible changes before tagging.
 
+### Cargo.lock
+
+Commit `Cargo.lock` whenever Cargo changes it. Do not edit the file by hand:
+update dependencies with Cargo, review the resulting lockfile change, and run
+the full check suite before committing it. If a code change does not modify
+`Cargo.lock`, do not create a lockfile-only update just to include one.
+
+For intentional dependency updates, use a focused commit such as
+`chore(deps): update <crate>`. This gives each revision a reproducible
+dependency graph and makes dependency-related regressions easier to bisect.
+
 ## AI-assisted contributions
 
 AI-assisted work is welcome, but the human contributor is responsible for
