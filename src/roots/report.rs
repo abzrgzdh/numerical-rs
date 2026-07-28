@@ -11,6 +11,7 @@ pub struct RootReport {
     pub residual: f64,
     /// Number of completed algorithm iterations.
     pub iterations: usize,
-    /// Number of times the solver called the user-supplied function.
+    /// Number of calls to user-supplied functions, including a derivative when
+    /// the algorithm requires one.
     pub function_evaluations: usize,
 }

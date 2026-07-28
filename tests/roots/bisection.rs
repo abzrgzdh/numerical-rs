@@ -1,0 +1,167 @@
+use super::common::strict_options;
+use numerical_rs::roots::bisection::bisection;
+use numerical_rs::roots::error::RootError;
+use numerical_rs::roots::options::SolverOptions;
+use std::cell::Cell;
+
+#[test]
+fn converges_for_a_cubic() {
+    let options = SolverOptions {
+        abs_tolerance: 1e-10,
+        rel_tolerance: 1e-10,
+        max_iterations: 100,
+    };
+    let report = bisection(|x| x * x * x - 2.0, 1.0, 2.0, options).unwrap();
+
+    let expected = 2f64.powf(1.0 / 3.0);
+    assert!((report.root - expected).abs() < options.abs_tolerance);
+}
+
+#[test]
+fn rejects_an_interval_without_a_root() {
+    let error = bisection(|x| x * x * x - 2.0, 0.0, 1.0, strict_options()).unwrap_err();
+    assert!(matches!(error, RootError::NotBracketed));
+}
+
+#[test]
+fn returns_an_exact_left_endpoint_root() {
+    let report = bisection(|x| x - 1.0, 1.0, 3.0, strict_options()).unwrap();
+
+    assert_eq!(report.root, 1.0);
+    assert_eq!(report.residual, 0.0);
+    assert_eq!(report.iterations, 0);
+    assert_eq!(report.function_evaluations, 2);
+}
+
+#[test]
+fn returns_an_exact_right_endpoint_root() {
+    let report = bisection(|x| x - 3.0, 1.0, 3.0, strict_options()).unwrap();
+
+    assert_eq!(report.root, 3.0);
+    assert_eq!(report.residual, 0.0);
+    assert_eq!(report.iterations, 0);
+    assert_eq!(report.function_evaluations, 2);
+}
+
+#[test]
+fn rejects_a_non_bracketing_interval() {
+    let error = bisection(|x| x * x + 1.0, -1.0, 1.0, strict_options()).unwrap_err();
+    assert!(matches!(error, RootError::NotBracketed));
+}
+
+#[test]
+fn rejects_invalid_tolerances() {
+    for options in [
+        SolverOptions {
+            abs_tolerance: 0.0,
+            ..strict_options()
+        },
+        SolverOptions {
+            abs_tolerance: -1.0,
+            ..strict_options()
+        },
+        SolverOptions {
+            abs_tolerance: f64::NAN,
+            ..strict_options()
+        },
+        SolverOptions {
+            abs_tolerance: f64::INFINITY,
+            ..strict_options()
+        },
+        SolverOptions {
+            rel_tolerance: 0.0,
+            ..strict_options()
+        },
+        SolverOptions {
+            rel_tolerance: -1.0,
+            ..strict_options()
+        },
+        SolverOptions {
+            rel_tolerance: f64::NAN,
+            ..strict_options()
+        },
+        SolverOptions {
+            rel_tolerance: f64::INFINITY,
+            ..strict_options()
+        },
+    ] {
+        let error = bisection(|x| x, -1.0, 1.0, options).unwrap_err();
+        assert!(matches!(error, RootError::InvalidTolerance));
+    }
+}
+
+#[test]
+fn rejects_non_finite_endpoints_and_function_values() {
+    let error = bisection(|x| x, f64::INFINITY, 1.0, strict_options()).unwrap_err();
+    assert!(matches!(error, RootError::NonFiniteInput));
+
+    let error = bisection(|_| f64::NAN, -1.0, 1.0, strict_options()).unwrap_err();
+    assert!(matches!(error, RootError::NonFiniteFunctionValue));
+
+    let error = bisection(
+        |x| if x == 0.0 { f64::INFINITY } else { x },
+        -1.0,
+        1.0,
+        strict_options(),
+    )
+    .unwrap_err();
+    assert!(matches!(error, RootError::NonFiniteFunctionValue));
+}
+
+#[test]
+fn reports_a_consistent_evaluation_count() {
+    let calls = Cell::new(0);
+    let report = bisection(
+        |x| {
+            calls.set(calls.get() + 1);
+            x * x - 2.0
+        },
+        1.0,
+        2.0,
+        strict_options(),
+    )
+    .unwrap();
+
+    assert_eq!(report.function_evaluations, report.iterations + 2);
+    assert_eq!(calls.get(), report.function_evaluations);
+}
+
+#[test]
+fn reports_the_last_estimate_when_iteration_budget_is_exhausted() {
+    let options = SolverOptions {
+        max_iterations: 1,
+        ..strict_options()
+    };
+    let error = bisection(|x| x * x - 2.0, 1.0, 2.0, options).unwrap_err();
+
+    let RootError::MaxIterations(report) = error else {
+        panic!("expected a maximum-iterations error");
+    };
+    assert_eq!(report.iterations, 1);
+    assert_eq!(report.function_evaluations, 3);
+    assert!(report.residual.is_finite());
+    assert!(report.residual >= 0.0);
+}
+
+#[test]
+fn uses_relative_tolerance_for_large_roots() {
+    let root = 1_234_567.0;
+    let options = SolverOptions {
+        abs_tolerance: 1e-12,
+        rel_tolerance: 1e-6,
+        max_iterations: 100,
+    };
+    let report = bisection(|x| x - root, 0.0, 2_000_000.0, options).unwrap();
+
+    assert!((report.root - root).abs() / root <= 2e-6);
+    assert!(report.iterations < 40);
+}
+
+#[test]
+fn midpoint_stays_finite_for_large_opposite_sign_endpoints() {
+    let report = bisection(|x| x, -f64::MAX, f64::MAX, strict_options()).unwrap();
+
+    assert_eq!(report.root, 0.0);
+    assert_eq!(report.residual, 0.0);
+    assert_eq!(report.function_evaluations, 3);
+}

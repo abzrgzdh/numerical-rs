@@ -5,9 +5,10 @@ explicit convergence criteria, error reporting, and numerical-stability checks.
 
 ## Current functionality
 
-The first implemented algorithm is scalar bisection root finding. It validates
-inputs and function values, reports iteration and function-evaluation counts,
-and uses a combined absolute/relative position tolerance.
+The implemented scalar root-finding algorithms are bisection and
+Newton-Raphson. They validate inputs and function values, report iteration and
+function-evaluation counts, and use a combined absolute/relative position
+tolerance.
 
 ```rust
 use numerical_rs::roots::bisection::bisection;
