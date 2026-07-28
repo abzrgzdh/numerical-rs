@@ -12,3 +12,13 @@ pub struct SolverOptions {
     /// Maximum number of algorithm iterations.
     pub max_iterations: usize,
 }
+
+impl SolverOptions {
+    /// Returns whether both tolerances are finite and strictly positive.
+    pub fn is_valid(&self) -> bool {
+        self.abs_tolerance.is_finite()
+            && self.abs_tolerance > 0.0
+            && self.rel_tolerance.is_finite()
+            && self.rel_tolerance > 0.0
+    }
+}

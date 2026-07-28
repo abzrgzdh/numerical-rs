@@ -33,11 +33,7 @@ where
         return Err(RootError::NonFiniteInput);
     }
 
-    if !(options.abs_tolerance.is_finite() && options.abs_tolerance > 0.0) {
-        return Err(RootError::InvalidTolerance);
-    }
-
-    if !(options.rel_tolerance.is_finite() && options.rel_tolerance > 0.0) {
+    if !options.is_valid() {
         return Err(RootError::InvalidTolerance);
     }
 
